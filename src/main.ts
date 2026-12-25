@@ -257,6 +257,7 @@ async function toggleCamera(force?: boolean): Promise<void> {
   if (shouldStart && state.stream === null) {
     try {
       state.stream = await startCamera(cameraVideo);
+      document.body.classList.add('camera-fullscreen');
       btnCamera.textContent = 'Fermer la caméra';
       statusEl.textContent = 'Caméra active';
       refreshList();
@@ -266,6 +267,7 @@ async function toggleCamera(force?: boolean): Promise<void> {
   } else if (!shouldStart && state.stream !== null) {
     stopCamera(state.stream);
     state.stream = null;
+    document.body.classList.remove('camera-fullscreen');
     cameraVideo.srcObject = null;
     btnCamera.textContent = 'Ouvrir la caméra';
     updateOverlay();

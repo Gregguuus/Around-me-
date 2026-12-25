@@ -150,6 +150,37 @@ button {
   margin-top: 0.5rem;
 }
 
+body.camera-fullscreen header,
+body.camera-fullscreen .tabs,
+body.camera-fullscreen .places {
+  display: none;
+}
+
+body.camera-fullscreen .viseur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+body.camera-fullscreen #view-viseur {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  z-index: 50;
+}
+
+body.camera-fullscreen #camera {
+  height: 100dvh;
+  border-radius: 0;
+}
+
+body.camera-fullscreen #fov-overlay {
+  height: 100dvh;
+}
+
 .places {
   padding: 0.5rem 1rem 2rem;
 }
