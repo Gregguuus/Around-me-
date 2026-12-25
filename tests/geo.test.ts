@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import {
+  angleDiff,
+  bearingBetween,
+  distanceBetween,
+  formatDistance,
+  isInFieldOfView,
+  normalizeDeg,
+} from '../src/geo';
+
+describe('normalizeDeg', () => {
+  it('normalise les angles négatifs', () => {
+    expect(normalizeDeg(-90)).toBe(270);
+    expect(normalizeDeg(370)).toBe(10);
+    expect(normalizeDeg(0)).toBe(0);
+  });
+});
+
+describe('bearingBetween', () => {
+  it('vise le nord quand la cible est au nord', () => {
+    expect(bearingBetween(48.85, 2.35, 49.85, 2.35)).toBeCloseTo(0, 5);
+  });
+
+  it('vise l\'est approximativement à latitude constante', () => {
+    expect(bearingBetween(48.85, 2.35, 48.85, 3.35)).toBeGreaterThan(85);
+    expect(bearingBetween(48.85, 2.35, 48.85, 3.35)).toBeLessThan(95);
+  });
+
+  it('vise le sud quand la cible est au sud', () => {
+    expect(bearingBetween(48.85, 2.35, 47.85, 2.35)).toBeCloseTo(180, 5);
+  });
+});
+
+describe('distanceBetween', () => {
+  it('est nulle pour un même point', () => {
+    expect(distanceBetween(48.85, 2.35, 48.85, 2.35)).toBe(0);
+  });
+
+  it('est d\'environ 111 km pour un degré de latitude', () => {
+    const d = distanceBetween(0, 0, 1, 0);
+    expect(d).toBeGreaterThan(110000);
+    expect(d).toBeLessThan(112500);
+  });
+});
+
+describe('angleDiff', () => {
+  it('est nulle pour des angles identiques', () => {
+    expect(angleDiff(0, 0)).toBe(0);
+    expect(angleDiff(123, 123)).toBe(0);
+  });
+
+  it('gère le passage par 0°', () => {
+    expect(angleDiff(350, 10)).toBe(-20);
+    expect(angleDiff(10, 350)).toBe(20);
+  });
+
+  it('reste dans [-180, 180]', () => {
+    expect(Math.abs(angleDiff(0, 180))).toBe(180);
+    expect(Math.abs(angleDiff(90, 270))).toBe(180);
+  });
+});
+
+describe('isInFieldOfView', () => {
+  it('inclut les cibles dans le champ de vision', () => {
+    expect(isInFieldOfView(350, 10, 60)).toBe(true);
+    expect(isInFieldOfView(40, 10, 60)).toBe(true);
+  });
+
+  it('exclut les cibles hors champ', () => {
+    expect(isInFieldOfView(120, 10, 60)).toBe(false);
+    expect(isInFieldOfView(270, 10, 60)).toBe(false);
+  });
+
+  it('respecte la frontière exacte du champ', () => {
+    expect(isInFieldOfView(40, 10, 60)).toBe(true);
+    expect(isInFieldOfView(40.1, 10, 60)).toBe(false);
+  });
+});
+
+describe('formatDistance', () => {
+  it('affiche les mètres sous 1 km', () => {
+    expect(formatDistance(850)).toBe('850 m');
+    expect(formatDistance(12)).toBe('12 m');
+  });
+
+  it('affiche les kilomètres au-dessus', () => {
+    expect(formatDistance(12400)).toBe('12,4 km');
+    expect(formatDistance(1000)).toBe('1,0 km');
+  });
+});

@@ -1,0 +1,96 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+header {
+  padding: 1rem 1rem 0.5rem;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.commune {
+  margin: 0.25rem 0 0;
+  color: #93c5fd;
+}
+
+.viseur {
+  padding: 0.5rem 1rem;
+}
+
+.viseur-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+}
+
+.heading {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.hint {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+#map {
+  height: 40vh;
+  margin: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  z-index: 1;
+}
+
+.places {
+  padding: 0.5rem 1rem 2rem;
+}
+
+.places h2 {
+  font-size: 1.1rem;
+}
+
+#places-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#places-list li {
+  background: #1e293b;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+#places-list li.empty {
+  background: transparent;
+  color: #94a3b8;
+}
