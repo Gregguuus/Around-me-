@@ -11,6 +11,7 @@ body {
   margin: 0;
   background: #0f172a;
   color: #e2e8f0;
+  padding-bottom: 4.5rem;
 }
 
 header {
@@ -36,11 +37,12 @@ h1 {
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.5rem;
+  flex-wrap: wrap;
 }
 
 button {
   background: #2563eb;
-  color: white;
+  color: #fff;
   border: none;
   border-radius: 0.5rem;
   padding: 0.6rem 1rem;
@@ -57,24 +59,7 @@ button {
   font-size: 0.9rem;
 }
 
-.tabs {
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.25rem 1rem;
-}
-
-.tab {
-  background: #1e293b;
-  color: #e2e8f0;
-  flex: 1;
-}
-
-.tab.active {
-  background: #2563eb;
-}
-
 .view {
-  position: relative;
   margin: 0.5rem 1rem;
 }
 
@@ -82,13 +67,23 @@ button {
   display: none;
 }
 
+#view-viseur {
+  position: relative;
+}
+
 #camera {
   width: 100%;
-  height: 40vh;
+  height: 60vh;
   object-fit: cover;
   border-radius: 0.75rem;
   background: #000;
   display: block;
+}
+
+.camera-hint {
+  color: #94a3b8;
+  text-align: center;
+  padding: 1rem;
 }
 
 #fov-overlay {
@@ -96,7 +91,7 @@ button {
   top: 0;
   left: 0;
   right: 0;
-  height: 40vh;
+  height: 60vh;
   pointer-events: none;
 }
 
@@ -119,28 +114,27 @@ button {
   white-space: nowrap;
 }
 
+.sky-label.selected {
+  background: #ea580c;
+  color: #000;
+  font-weight: bold;
+}
+
 .sky-line {
   position: absolute;
   width: 1px;
   background: rgba(255, 255, 255, 0.6);
 }
 
-#btn-camera {
-  position: absolute;
-  bottom: 0.75rem;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
 #map {
-  height: 40vh;
+  height: 60vh;
   border-radius: 0.75rem;
   z-index: 1;
 }
 
 #container-3d {
   width: 100%;
-  height: 40vh;
+  height: 60vh;
   border-radius: 0.75rem;
   overflow: hidden;
   background: #0f172a;
@@ -148,45 +142,6 @@ button {
 
 #view-3d button {
   margin-top: 0.5rem;
-}
-
-body.camera-fullscreen header,
-body.camera-fullscreen .tabs,
-body.camera-fullscreen .places {
-  display: none;
-}
-
-body.camera-fullscreen .viseur {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 60;
-  background: rgba(15, 23, 42, 0.55);
-}
-
-body.camera-fullscreen #view-viseur {
-  position: fixed;
-  inset: 0;
-  margin: 0;
-  z-index: 50;
-}
-
-body.camera-fullscreen #camera {
-  height: 100dvh;
-  border-radius: 0;
-}
-
-body.camera-fullscreen #fov-overlay {
-  height: 100dvh;
-}
-
-.places {
-  padding: 0.5rem 1rem 2rem;
-}
-
-.places h2 {
-  font-size: 1.1rem;
 }
 
 #places-list {
@@ -200,9 +155,139 @@ body.camera-fullscreen #fov-overlay {
   border-radius: 0.5rem;
   padding: 0.6rem 0.75rem;
   margin-bottom: 0.4rem;
+  cursor: pointer;
+}
+
+#places-list li.selected {
+  outline: 2px solid #ea580c;
 }
 
 #places-list li.empty {
   background: transparent;
   color: #94a3b8;
+  cursor: default;
+}
+
+#bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  z-index: 70;
+  background: #1e293b;
+}
+
+.nav-btn {
+  flex: 1;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 0;
+  padding: 0.9rem 0.25rem;
+}
+
+.nav-btn.active {
+  color: #fff;
+  background: #2563eb;
+}
+
+.nearby-chips {
+  display: none;
+  position: fixed;
+  bottom: 3.4rem;
+  left: 0;
+  right: 0;
+  z-index: 65;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.4rem 1rem;
+}
+
+.chip {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: none;
+  border-radius: 1rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.chip.selected {
+  background: #ea580c;
+  color: #000;
+}
+
+.place-card {
+  display: none;
+  position: fixed;
+  bottom: 7rem;
+  left: 0.5rem;
+  right: 0.5rem;
+  z-index: 65;
+  background: #1e293b;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.place-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.place-card p {
+  margin: 0.25rem 0;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.place-card .card-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.place-card .card-actions button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+body.viseur-active header,
+body.viseur-active #view-carte,
+body.viseur-active #view-3d,
+body.viseur-active #view-liste {
+  display: none;
+}
+
+body.viseur-active .viseur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+body.viseur-active #view-viseur {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  z-index: 10;
+}
+
+body.viseur-active #camera {
+  height: 100dvh;
+  border-radius: 0;
+}
+
+body.viseur-active #fov-overlay {
+  height: 100dvh;
+}
+
+body.viseur-active .nearby-chips {
+  display: flex;
+}
+
+body.viseur-active .place-card.has-selection {
+  display: block;
 }

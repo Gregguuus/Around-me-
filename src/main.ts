@@ -4,6 +4,7 @@ import './style.css';
 import {
   angleDiff,
   bearingBetween,
+  cardinal16,
   distanceBetween,
   elevationAngleDeg,
   formatDistance,
@@ -20,13 +21,26 @@ import { createTerrainScene, type TerrainScene } from './scene3d';
 
 const FOV_DEG = 60;
 const RADIUS_M = 20000;
-const MAX_LIST_ITEMS = 20;
-const MAX_OVERLAY_LABELS = 8;
+const MAX_LIST_ITEMS = 50;
+const MAX_OVERLAY_LABELS = 10;
+const MAX_CHIPS = 10;
+const MAX_ELEVATION_PLACES = 50;
 const TERRAIN_SPAN_KM = 14;
 const TERRAIN_GRID_N = 16;
 const HORIZON_PCT = 55;
 const VERTICAL_FOV_DEG = 60;
-const MAX_ELEVATION_PLACES = 50;
+const FAVORITES_KEY = 'around-me-favoris';
+const LIST_REFRESH_MS = 500;
+
+function loadFavorites(): string[] {
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as string[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 const state = {
   lat: null as number | null,
@@ -37,6 +51,8 @@ const state = {
   terrainScene: null as TerrainScene | null,
   userElevation: null as number | null,
   placeElevations: new Map<string, number>(),
+  selectedId: null as string | null,
+  favorites: new Set<string>(loadFavorites()),
 };
 
 function el<T extends HTMLElement>(selector: string): T {
@@ -52,18 +68,23 @@ const btnLocate = el<HTMLButtonElement>('#btn-locate');
 const btnCamera = el<HTMLButtonElement>('#btn-camera');
 const btn3d = el<HTMLButtonElement>('#btn-3d');
 const cameraVideo = el<HTMLVideoElement>('#camera');
+const cameraHint = el<HTMLParagraphElement>('#camera-hint');
 const overlayEl = el<HTMLDivElement>('#fov-overlay');
 const container3d = el<HTMLDivElement>('#container-3d');
+const cardEl = el<HTMLDivElement>('#place-card');
+const chipsEl = el<HTMLDivElement>('#nearby-chips');
 
 const views = {
   viseur: el<HTMLElement>('#view-viseur'),
   carte: el<HTMLElement>('#view-carte'),
   '3d': el<HTMLElement>('#view-3d'),
+  liste: el<HTMLElement>('#view-liste'),
 };
-const tabs = {
-  viseur: el<HTMLButtonElement>('#tab-viseur'),
-  carte: el<HTMLButtonElement>('#tab-carte'),
-  '3d': el<HTMLButtonElement>('#tab-3d'),
+const navButtons = {
+  viseur: el<HTMLButtonElement>('#nav-viseur'),
+  carte: el<HTMLButtonElement>('#nav-carte'),
+  '3d': el<HTMLButtonElement>('#nav-3d'),
+  liste: el<HTMLButtonElement>('#nav-liste'),
 };
 type ViewName = keyof typeof views;
 
@@ -108,6 +129,20 @@ interface RankedPlace {
   relative: number;
 }
 
+function findPlace(id: string): Place | undefined {
+  return state.places.find((p) => p.id === id);
+}
+
+function placeDistance(place: Place): number {
+  if (state.lat === null || state.lon === null) return 0;
+  return distanceBetween(state.lat, state.lon, place.lat, place.lon);
+}
+
+function placeBearing(place: Place): number {
+  if (state.lat === null || state.lon === null) return 0;
+  return bearingBetween(state.lat, state.lon, place.lat, place.lon);
+}
+
 function rankPlaces(): RankedPlace[] {
   if (state.lat === null || state.lon === null) return [];
   const lat = state.lat;
@@ -150,12 +185,10 @@ function updateOverlay(): void {
     const left = `${50 + x * 50}%`;
     const label = document.createElement('div');
     label.className = 'sky-label';
+    if (item.place.id === state.selectedId) label.classList.add('selected');
     label.style.left = left;
     label.style.top = `${y}%`;
-    label.textContent =
-      placeElevation !== undefined
-        ? `${item.place.name} ${Math.round(placeElevation)} m`
-        : item.place.name;
+    label.textContent = `${item.place.name} ${formatDistance(item.distance)}`;
     overlayEl.appendChild(label);
     const line = document.createElement('div');
     line.className = 'sky-line';
@@ -166,40 +199,159 @@ function updateOverlay(): void {
   }
 }
 
-function refreshList(): void {
-  updateOverlay();
-  const ranked = rankPlaces();
+function renderList(): void {
   listEl.innerHTML = '';
   if (state.lat === null) {
     listEl.innerHTML = '<li class="empty">Localisez-vous pour voir les lieux autour de vous.</li>';
     return;
   }
+  const ranked = rankPlaces();
   if (state.heading === null) {
-    listEl.innerHTML = '<li class="empty">Activez la boussole pour filtrer par direction.</li>';
+    const info = document.createElement('li');
+    info.className = 'empty';
+    info.textContent = 'Activez la boussole pour filtrer par direction.';
+    listEl.appendChild(info);
   }
   if (ranked.length === 0) {
-    listEl.innerHTML += '<li class="empty">Aucun lieu nommé dans cette direction.</li>';
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = 'Aucun lieu nommé dans cette direction.';
+    listEl.appendChild(empty);
     return;
   }
   for (const item of ranked.slice(0, MAX_LIST_ITEMS)) {
     const li = document.createElement('li');
-    const direction = state.heading === null ? '' : ` · ${Math.round(item.bearing)}°`;
+    li.dataset.id = item.place.id;
+    if (item.place.id === state.selectedId) li.classList.add('selected');
+    const direction =
+      state.heading === null ? '' : ` · ${Math.round(item.bearing)}° ${cardinal16(item.bearing)}`;
     li.textContent = `${item.place.name} — ${item.place.kind} — ${formatDistance(item.distance)}${direction}`;
+    li.addEventListener('click', () => selectPlace(item.place.id));
     listEl.appendChild(li);
   }
 }
 
-function drawPlaceMarkers(): void {
-  placesLayer.clearLayers();
-  for (const place of state.places) {
-    const marker = L.circleMarker([place.lat, place.lon], {
-      radius: 6,
-      color: '#dc2626',
-      fillColor: '#dc2626',
-      fillOpacity: 0.8,
-    });
-    marker.bindTooltip(`${place.name} (${place.kind})`);
-    placesLayer.addLayer(marker);
+function renderChips(): void {
+  chipsEl.innerHTML = '';
+  const nearest = [...state.places]
+    .sort((a, b) => placeDistance(a) - placeDistance(b))
+    .slice(0, MAX_CHIPS);
+  for (const place of nearest) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    if (place.id === state.selectedId) chip.classList.add('selected');
+    chip.textContent = `${place.name} ${formatDistance(placeDistance(place))} · ${place.kind}`;
+    chip.addEventListener('click', () => selectPlace(place.id));
+    chipsEl.appendChild(chip);
+  }
+}
+
+function renderCard(): void {
+  const place = state.selectedId === null ? undefined : findPlace(state.selectedId);
+  if (!place) {
+    cardEl.classList.remove('has-selection');
+    cardEl.innerHTML = '';
+    return;
+  }
+  cardEl.classList.add('has-selection');
+  const distance = placeDistance(place);
+  const bearing = placeBearing(place);
+  const elevation = state.placeElevations.get(place.id);
+  const favorite = state.favorites.has(place.id);
+  cardEl.innerHTML = '';
+  const title = document.createElement('h2');
+  title.textContent = place.name;
+  const details = document.createElement('p');
+  details.textContent = `${place.kind} · ${formatDistance(distance)} · ${Math.round(bearing)}° ${cardinal16(bearing)}${
+    elevation !== undefined ? ` · alt. ${Math.round(elevation)} m` : ''
+  }`;
+  const actions = document.createElement('div');
+  actions.className = 'card-actions';
+  const favBtn = document.createElement('button');
+  favBtn.type = 'button';
+  favBtn.textContent = favorite ? '★ Favori' : '☆ Favori';
+  favBtn.addEventListener('click', () => toggleFavorite(place.id));
+  const mapBtn = document.createElement('button');
+  mapBtn.type = 'button';
+  mapBtn.textContent = 'Voir sur la carte';
+  mapBtn.addEventListener('click', () => {
+    showView('carte');
+    map.setView([place.lat, place.lon], 15);
+  });
+  actions.appendChild(favBtn);
+  actions.appendChild(mapBtn);
+  cardEl.appendChild(title);
+  cardEl.appendChild(details);
+  cardEl.appendChild(actions);
+}
+
+function toggleFavorite(id: string): void {
+  if (state.favorites.has(id)) state.favorites.delete(id);
+  else state.favorites.add(id);
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify([...state.favorites]));
+  renderCard();
+}
+
+function ensureSelection(): void {
+  if (state.selectedId !== null && findPlace(state.selectedId)) return;
+  const ranked = rankPlaces();
+  const targetPlace =
+    ranked[0]?.place ??
+    [...state.places].sort((a, b) => placeDistance(a) - placeDistance(b))[0];
+  state.selectedId = targetPlace?.id ?? null;
+}
+
+function selectPlace(id: string): void {
+  state.selectedId = id;
+  renderCard();
+  renderChips();
+  renderList();
+  updateOverlay();
+}
+
+let lastListUpdate = 0;
+
+function refreshDynamic(): void {
+  updateOverlay();
+  const now = Date.now();
+  if (now - lastListUpdate > LIST_REFRESH_MS) {
+    lastListUpdate = now;
+    renderList();
+    renderChips();
+  }
+}
+
+function showView(name: ViewName): void {
+  for (const key of Object.keys(views) as ViewName[]) {
+    views[key].classList.toggle('hidden', key !== name);
+    navButtons[key].classList.toggle('active', key === name);
+  }
+  document.body.classList.toggle('viseur-active', name === 'viseur');
+  if (name === 'carte') map.invalidateSize();
+  if (name === '3d') state.terrainScene?.refresh();
+  if (name !== 'viseur' && state.stream !== null) void toggleCamera(false);
+}
+
+async function toggleCamera(force?: boolean): Promise<void> {
+  const shouldStart = force ?? state.stream === null;
+  if (shouldStart && state.stream === null) {
+    try {
+      state.stream = await startCamera(cameraVideo);
+      btnCamera.textContent = 'Fermer';
+      cameraHint.classList.add('hidden');
+      statusEl.textContent = 'Caméra active';
+      updateOverlay();
+    } catch {
+      statusEl.textContent = 'Caméra impossible à ouvrir (permission ou navigateur)';
+    }
+  } else if (!shouldStart && state.stream !== null) {
+    stopCamera(state.stream);
+    state.stream = null;
+    cameraVideo.srcObject = null;
+    btnCamera.textContent = 'Caméra';
+    cameraHint.classList.remove('hidden');
+    updateOverlay();
   }
 }
 
@@ -213,7 +365,7 @@ async function onPosition(lat: number, lon: number): Promise<void> {
     lastLoaded !== null &&
     distanceBetween(lastLoaded.lat, lastLoaded.lon, lat, lon) < 200
   ) {
-    refreshList();
+    refreshDynamic();
     return;
   }
   const firstLoad = lastLoaded === null;
@@ -226,7 +378,17 @@ async function onPosition(lat: number, lon: number): Promise<void> {
   } catch {
     statusEl.textContent = 'Impossible de charger les lieux';
   }
-  drawPlaceMarkers();
+  placesLayer.clearLayers();
+  for (const place of state.places) {
+    const marker = L.circleMarker([place.lat, place.lon], {
+      radius: 6,
+      color: '#dc2626',
+      fillColor: '#dc2626',
+      fillOpacity: 0.8,
+    });
+    marker.bindTooltip(`${place.name} (${place.kind})`);
+    placesLayer.addLayer(marker);
+  }
   const nearest = [...state.places]
     .sort(
       (a, b) =>
@@ -249,29 +411,10 @@ async function onPosition(lat: number, lon: number): Promise<void> {
     state.userElevation = null;
     state.placeElevations = new Map();
   }
-  refreshList();
-}
-
-async function toggleCamera(force?: boolean): Promise<void> {
-  const shouldStart = force ?? state.stream === null;
-  if (shouldStart && state.stream === null) {
-    try {
-      state.stream = await startCamera(cameraVideo);
-      document.body.classList.add('camera-fullscreen');
-      btnCamera.textContent = 'Fermer la caméra';
-      statusEl.textContent = 'Caméra active';
-      refreshList();
-    } catch {
-      statusEl.textContent = 'Caméra impossible à ouvrir (permission ou navigateur)';
-    }
-  } else if (!shouldStart && state.stream !== null) {
-    stopCamera(state.stream);
-    state.stream = null;
-    document.body.classList.remove('camera-fullscreen');
-    cameraVideo.srcObject = null;
-    btnCamera.textContent = 'Ouvrir la caméra';
-    updateOverlay();
-  }
+  ensureSelection();
+  renderCard();
+  lastListUpdate = 0;
+  refreshDynamic();
 }
 
 async function loadTerrain3d(): Promise<void> {
@@ -311,22 +454,12 @@ async function loadTerrain3d(): Promise<void> {
   }
 }
 
-function showView(name: ViewName): void {
-  for (const key of Object.keys(views) as ViewName[]) {
-    views[key].classList.toggle('hidden', key !== name);
-    tabs[key].classList.toggle('active', key === name);
-  }
-  if (name === 'carte') map.invalidateSize();
-  if (name === '3d') state.terrainScene?.refresh();
-  if (name !== 'viseur' && state.stream !== null) void toggleCamera(false);
+for (const key of Object.keys(views) as ViewName[]) {
+  navButtons[key].addEventListener('click', () => {
+    showView(key);
+    if (key === '3d') void loadTerrain3d();
+  });
 }
-
-tabs.viseur.addEventListener('click', () => showView('viseur'));
-tabs.carte.addEventListener('click', () => showView('carte'));
-tabs['3d'].addEventListener('click', () => {
-  showView('3d');
-  void loadTerrain3d();
-});
 
 btnCamera.addEventListener('click', () => void toggleCamera());
 btn3d.addEventListener('click', () => {
@@ -355,7 +488,9 @@ btnLocate.addEventListener('click', () => {
 
 btnOrientation.addEventListener('click', () => {
   void requestOrientationPermission().then((granted) => {
-    statusEl.textContent = granted ? 'Boussole active' : 'Permission boussole refusée';
+    statusEl.textContent = granted
+      ? 'Boussole active, baissez le téléphone vers le sol pour la calibrer'
+      : 'Permission boussole refusée';
   });
 });
 
@@ -364,12 +499,14 @@ window.addEventListener('deviceorientation', (event) => {
   if (heading === null) return;
   state.heading = heading;
   headingEl.textContent = `${Math.round(heading)}°`;
-  refreshList();
+  refreshDynamic();
   state.terrainScene?.updateHeading(heading);
 });
 
 showView('viseur');
-refreshList();
+ensureSelection();
+renderCard();
+refreshDynamic();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

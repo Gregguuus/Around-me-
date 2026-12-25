@@ -66,6 +66,18 @@ export function skyPositionPercent(
   return Math.min(95, Math.max(2, y));
 }
 
+const CARDINALS_16 = [
+  'N', 'NNE', 'NE', 'ENE',
+  'E', 'ESE', 'SE', 'SSE',
+  'S', 'SSO', 'SO', 'OSO',
+  'O', 'ONO', 'NO', 'NNO',
+];
+
+export function cardinal16(deg: number): string {
+  const index = Math.round(normalizeDeg(deg) / 22.5) % 16;
+  return CARDINALS_16[index];
+}
+
 export function formatDistance(meters: number): string {
   if (meters < 1000) {
     return `${Math.round(meters)} m`;
