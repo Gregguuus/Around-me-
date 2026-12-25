@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
@@ -17,6 +18,7 @@
   "devDependencies": {
     "@types/leaflet": "^1.9.12",
     "@types/three": "^0.170.0",
+    "sharp": "^0.35.6",
     "typescript": "^5.6.3",
     "vite": "^5.4.10",
     "vitest": "^2.1.4"

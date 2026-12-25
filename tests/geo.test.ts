@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   angleDiff,
   bearingBetween,
+  cardinal16,
   distanceBetween,
   elevationAngleDeg,
   formatDistance,
@@ -123,6 +124,21 @@ describe('skyPositionPercent', () => {
   it('borne les positions extrêmes', () => {
     expect(skyPositionPercent(-30, 55, 60)).toBe(95);
     expect(skyPositionPercent(90, 55, 60)).toBe(2);
+  });
+});
+
+describe('cardinal16', () => {
+  it('convertit les cardinaux principaux', () => {
+    expect(cardinal16(0)).toBe('N');
+    expect(cardinal16(90)).toBe('E');
+    expect(cardinal16(180)).toBe('S');
+    expect(cardinal16(270)).toBe('O');
+  });
+
+  it('convertit les points intermediares', () => {
+    expect(cardinal16(45)).toBe('NE');
+    expect(cardinal16(163)).toBe('SSE');
+    expect(cardinal16(360)).toBe('N');
   });
 });
 

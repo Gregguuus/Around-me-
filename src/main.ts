@@ -31,6 +31,8 @@ const HORIZON_PCT = 55;
 const VERTICAL_FOV_DEG = 60;
 const FAVORITES_KEY = 'around-me-favoris';
 const LIST_REFRESH_MS = 500;
+const PX_PER_DEG = 3;
+const CARDINAL_POINTS: Record<number, string> = { 0: 'N', 90: 'E', 180: 'S', 270: 'O' };
 
 function loadFavorites(): string[] {
   try {
@@ -73,6 +75,8 @@ const overlayEl = el<HTMLDivElement>('#fov-overlay');
 const container3d = el<HTMLDivElement>('#container-3d');
 const cardEl = el<HTMLDivElement>('#place-card');
 const chipsEl = el<HTMLDivElement>('#nearby-chips');
+const ribbonEl = el<HTMLDivElement>('#compass-ribbon');
+const ribbonTrackEl = el<HTMLDivElement>('#compass-ribbon-track');
 
 const views = {
   viseur: el<HTMLElement>('#view-viseur'),
@@ -322,6 +326,34 @@ function refreshDynamic(): void {
   }
 }
 
+function buildCompassRibbon(): void {
+  ribbonTrackEl.innerHTML = '';
+  for (let copy = 0; copy < 3; copy++) {
+    for (let deg = 0; deg < 360; deg += 5) {
+      const position = (copy * 360 + deg) * PX_PER_DEG;
+      const tick = document.createElement('div');
+      tick.className = 'compass-tick';
+      if (deg % 45 === 0) tick.classList.add('major');
+      tick.style.left = `${position}px`;
+      ribbonTrackEl.appendChild(tick);
+      if (deg % 15 === 0) {
+        const label = document.createElement('span');
+        label.className = 'compass-label';
+        label.style.left = `${position}px`;
+        label.textContent = CARDINAL_POINTS[deg] ?? `${deg}°`;
+        ribbonTrackEl.appendChild(label);
+      }
+    }
+  }
+  ribbonTrackEl.style.width = `${3 * 360 * PX_PER_DEG}px`;
+}
+
+function updateCompassRibbon(heading: number): void {
+  const center = ribbonEl.clientWidth / 2;
+  const x = center - (360 + heading) * PX_PER_DEG;
+  ribbonTrackEl.style.transform = `translateX(${x}px)`;
+}
+
 function showView(name: ViewName): void {
   for (const key of Object.keys(views) as ViewName[]) {
     views[key].classList.toggle('hidden', key !== name);
@@ -499,10 +531,13 @@ window.addEventListener('deviceorientation', (event) => {
   if (heading === null) return;
   state.heading = heading;
   headingEl.textContent = `${Math.round(heading)}°`;
+  updateCompassRibbon(heading);
   refreshDynamic();
   state.terrainScene?.updateHeading(heading);
 });
 
+buildCompassRibbon();
+updateCompassRibbon(0);
 showView('viseur');
 ensureSelection();
 renderCard();

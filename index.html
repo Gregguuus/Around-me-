@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#0b1120" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Around-me" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
     <title>Around-me — les lieux autour de vous</title>
   </head>
   <body>
@@ -26,6 +27,9 @@
       <div class="viseur-row">
         <button id="btn-locate" type="button">Me localiser</button>
         <span id="status" class="status"></span>
+      </div>
+      <div id="compass-ribbon" class="compass-ribbon">
+        <div id="compass-ribbon-track" class="compass-ribbon-track"></div>
       </div>
     </section>
 
