@@ -1,0 +1,164 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+header {
+  padding: 1rem 1rem 0.5rem;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.commune {
+  margin: 0.25rem 0 0;
+  color: #93c5fd;
+}
+
+.viseur {
+  padding: 0.5rem 1rem;
+}
+
+.viseur-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+}
+
+.heading {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.25rem 1rem;
+}
+
+.tab {
+  background: #1e293b;
+  color: #e2e8f0;
+  flex: 1;
+}
+
+.tab.active {
+  background: #2563eb;
+}
+
+.view {
+  position: relative;
+  margin: 0.5rem 1rem;
+}
+
+.hidden {
+  display: none;
+}
+
+#camera {
+  width: 100%;
+  height: 40vh;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  background: #000;
+  display: block;
+}
+
+#fov-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40vh;
+  pointer-events: none;
+}
+
+#fov-overlay span {
+  position: absolute;
+  top: 1rem;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.8);
+  color: #fff;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.4rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+#btn-camera {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+#map {
+  height: 40vh;
+  border-radius: 0.75rem;
+  z-index: 1;
+}
+
+#container-3d {
+  width: 100%;
+  height: 40vh;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+#view-3d button {
+  margin-top: 0.5rem;
+}
+
+.places {
+  padding: 0.5rem 1rem 2rem;
+}
+
+.places h2 {
+  font-size: 1.1rem;
+}
+
+#places-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#places-list li {
+  background: #1e293b;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+#places-list li.empty {
+  background: transparent;
+  color: #94a3b8;
+}
