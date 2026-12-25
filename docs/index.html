@@ -10,8 +10,8 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <title>Around-me — les lieux autour de vous</title>
-    <script type="module" crossorigin src="./assets/index-COZopJj6.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CJnMP60n.css">
+    <script type="module" crossorigin src="./assets/index-Csok-MQM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B2a4Sw3p.css">
   </head>
   <body>
     <header>
@@ -21,8 +21,9 @@
 
     <section class="viseur">
       <div class="viseur-row">
-        <button id="btn-orientation" type="button">Activer la boussole</button>
+        <button id="btn-orientation" type="button">Boussole</button>
         <span id="heading" class="heading">--°</span>
+        <button id="btn-camera" type="button">Caméra</button>
       </div>
       <div class="viseur-row">
         <button id="btn-locate" type="button">Me localiser</button>
@@ -30,16 +31,12 @@
       </div>
     </section>
 
-    <nav class="tabs">
-      <button id="tab-viseur" class="tab active" type="button">Viseur</button>
-      <button id="tab-carte" class="tab" type="button">Carte</button>
-      <button id="tab-3d" class="tab" type="button">3D</button>
-    </nav>
-
     <section id="view-viseur" class="view">
       <video id="camera" playsinline muted></video>
       <div id="fov-overlay"></div>
-      <button id="btn-camera" type="button">Ouvrir la caméra</button>
+      <p id="camera-hint" class="camera-hint">
+        Ouvrez la caméra pour voir le paysage, ou choisissez un lieu dans les pastilles ci-dessous.
+      </p>
     </section>
 
     <section id="view-carte" class="view hidden">
@@ -51,10 +48,19 @@
       <button id="btn-3d" type="button">Recharger le relief 3D</button>
     </section>
 
-    <section class="places">
-      <h2>Dans votre viseur</h2>
+    <section id="view-liste" class="view hidden">
       <ul id="places-list"></ul>
     </section>
+
+    <div id="place-card" class="place-card"></div>
+    <div id="nearby-chips" class="nearby-chips"></div>
+
+    <nav id="bottom-nav">
+      <button id="nav-viseur" class="nav-btn active" type="button">Viseur</button>
+      <button id="nav-carte" class="nav-btn" type="button">Carte</button>
+      <button id="nav-3d" class="nav-btn" type="button">3D</button>
+      <button id="nav-liste" class="nav-btn" type="button">Liste</button>
+    </nav>
 
   </body>
 </html>
