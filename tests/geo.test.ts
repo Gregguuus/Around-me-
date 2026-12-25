@@ -3,10 +3,12 @@ import {
   angleDiff,
   bearingBetween,
   distanceBetween,
+  elevationAngleDeg,
   formatDistance,
   fovPosition,
   isInFieldOfView,
   normalizeDeg,
+  skyPositionPercent,
 } from '../src/geo';
 import { chunk } from '../src/terrain';
 
@@ -91,6 +93,36 @@ describe('fovPosition', () => {
 
   it('retourne null hors du champ de vision', () => {
     expect(fovPosition(120, 10, 60)).toBeNull();
+  });
+});
+
+describe('elevationAngleDeg', () => {
+  it('calcule l\'angle d\'un sommet au-dessus de l\'horizon', () => {
+    expect(elevationAngleDeg(2000, 1000, 1000)).toBeCloseTo(45, 5);
+  });
+
+  it('est nulle pour un lieu à la même altitude', () => {
+    expect(elevationAngleDeg(1000, 1000, 5000)).toBe(0);
+  });
+
+  it('est négative pour un lieu en contrebas', () => {
+    expect(elevationAngleDeg(0, 1000, 1000)).toBeCloseTo(-45, 5);
+    expect(elevationAngleDeg(500, 1000, 1000)).toBeCloseTo(-26.565, 3);
+  });
+});
+
+describe('skyPositionPercent', () => {
+  it('place l\'horizon à sa position de référence', () => {
+    expect(skyPositionPercent(0, 55, 60)).toBe(55);
+  });
+
+  it('remonte les sommets hauts dans le ciel', () => {
+    expect(skyPositionPercent(30, 55, 60)).toBe(5);
+  });
+
+  it('borne les positions extrêmes', () => {
+    expect(skyPositionPercent(-30, 55, 60)).toBe(95);
+    expect(skyPositionPercent(90, 55, 60)).toBe(2);
   });
 });
 

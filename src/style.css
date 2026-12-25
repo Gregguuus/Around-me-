@@ -100,16 +100,29 @@ button {
   pointer-events: none;
 }
 
-#fov-overlay span {
+.horizon-line {
   position: absolute;
-  top: 1rem;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.sky-label {
+  position: absolute;
   transform: translateX(-50%);
   background: rgba(15, 23, 42, 0.8);
   color: #fff;
-  padding: 0.2rem 0.5rem;
+  padding: 0.15rem 0.45rem;
   border-radius: 0.4rem;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   white-space: nowrap;
+}
+
+.sky-line {
+  position: absolute;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.6);
 }
 
 #btn-camera {

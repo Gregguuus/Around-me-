@@ -5,9 +5,11 @@ import {
   angleDiff,
   bearingBetween,
   distanceBetween,
+  elevationAngleDeg,
   formatDistance,
   fovPosition,
   isInFieldOfView,
+  skyPositionPercent,
 } from './geo';
 import { fetchPlaces, type Place } from './pois';
 import { fetchCurrentCommune } from './commune';
@@ -22,6 +24,9 @@ const MAX_LIST_ITEMS = 20;
 const MAX_OVERLAY_LABELS = 8;
 const TERRAIN_SPAN_KM = 14;
 const TERRAIN_GRID_N = 16;
+const HORIZON_PCT = 55;
+const VERTICAL_FOV_DEG = 60;
+const MAX_ELEVATION_PLACES = 50;
 
 const state = {
   lat: null as number | null,
@@ -30,6 +35,8 @@ const state = {
   places: [] as Place[],
   stream: null as MediaStream | null,
   terrainScene: null as TerrainScene | null,
+  userElevation: null as number | null,
+  placeElevations: new Map<string, number>(),
 };
 
 function el<T extends HTMLElement>(selector: string): T {
@@ -127,13 +134,35 @@ function rankPlaces(): RankedPlace[] {
 function updateOverlay(): void {
   overlayEl.innerHTML = '';
   if (state.heading === null || state.stream === null) return;
+  const horizon = document.createElement('div');
+  horizon.className = 'horizon-line';
+  horizon.style.top = `${HORIZON_PCT}%`;
+  overlayEl.appendChild(horizon);
   for (const item of rankPlaces().slice(0, MAX_OVERLAY_LABELS)) {
-    const pos = fovPosition(item.bearing, state.heading, FOV_DEG);
-    if (pos === null) continue;
-    const label = document.createElement('span');
-    label.style.left = `${50 + pos * 50}%`;
-    label.textContent = item.place.name;
+    const x = fovPosition(item.bearing, state.heading, FOV_DEG);
+    if (x === null) continue;
+    const placeElevation = state.placeElevations.get(item.place.id);
+    const angle =
+      state.userElevation !== null && placeElevation !== undefined
+        ? elevationAngleDeg(placeElevation, state.userElevation, item.distance)
+        : 0;
+    const y = skyPositionPercent(angle, HORIZON_PCT, VERTICAL_FOV_DEG);
+    const left = `${50 + x * 50}%`;
+    const label = document.createElement('div');
+    label.className = 'sky-label';
+    label.style.left = left;
+    label.style.top = `${y}%`;
+    label.textContent =
+      placeElevation !== undefined
+        ? `${item.place.name} ${Math.round(placeElevation)} m`
+        : item.place.name;
     overlayEl.appendChild(label);
+    const line = document.createElement('div');
+    line.className = 'sky-line';
+    line.style.left = left;
+    line.style.top = `calc(${y}% + 1.4rem)`;
+    line.style.height = `${Math.max(0, HORIZON_PCT - y)}%`;
+    overlayEl.appendChild(line);
   }
 }
 
@@ -174,18 +203,51 @@ function drawPlaceMarkers(): void {
   }
 }
 
+let lastLoaded: { lat: number; lon: number } | null = null;
+
 async function onPosition(lat: number, lon: number): Promise<void> {
   state.lat = lat;
   state.lon = lon;
   userDot.setLatLng([lat, lon]);
-  map.setView([lat, lon], 13);
+  if (
+    lastLoaded !== null &&
+    distanceBetween(lastLoaded.lat, lastLoaded.lon, lat, lon) < 200
+  ) {
+    refreshList();
+    return;
+  }
+  const firstLoad = lastLoaded === null;
+  lastLoaded = { lat, lon };
+  if (firstLoad) map.setView([lat, lon], 13);
   statusEl.textContent = 'Position à jour';
   communeEl.textContent = (await fetchCurrentCommune(lat, lon)) ?? 'Commune inconnue';
   try {
     state.places = await fetchPlaces(lat, lon, RADIUS_M);
-    drawPlaceMarkers();
   } catch {
     statusEl.textContent = 'Impossible de charger les lieux';
+  }
+  drawPlaceMarkers();
+  const nearest = [...state.places]
+    .sort(
+      (a, b) =>
+        distanceBetween(lat, lon, a.lat, a.lon) -
+        distanceBetween(lat, lon, b.lat, b.lon),
+    )
+    .slice(0, MAX_ELEVATION_PLACES);
+  try {
+    const elevations = await fetchElevations([
+      { lat, lon },
+      ...nearest.map((p) => ({ lat: p.lat, lon: p.lon })),
+    ]);
+    state.userElevation = elevations[0]?.elevation ?? null;
+    state.placeElevations = new Map(
+      nearest.map(
+        (p, i) => [p.id, elevations[i + 1]?.elevation ?? 0] as [string, number],
+      ),
+    );
+  } catch {
+    state.userElevation = null;
+    state.placeElevations = new Map();
   }
   refreshList();
 }

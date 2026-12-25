@@ -48,6 +48,24 @@ export function fovPosition(targetBearing: number, heading: number, fovDeg: numb
   return relative / (fovDeg / 2);
 }
 
+export function elevationAngleDeg(
+  placeElevation: number,
+  userElevation: number,
+  distanceM: number,
+): number {
+  if (distanceM <= 0) return 0;
+  return toDeg(Math.atan2(placeElevation - userElevation, distanceM));
+}
+
+export function skyPositionPercent(
+  angleDeg: number,
+  horizonPercent: number,
+  verticalFovDeg: number,
+): number {
+  const y = horizonPercent - angleDeg * (100 / verticalFovDeg);
+  return Math.min(95, Math.max(2, y));
+}
+
 export function formatDistance(meters: number): string {
   if (meters < 1000) {
     return `${Math.round(meters)} m`;
