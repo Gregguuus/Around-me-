@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Around-me" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>Around-me — les lieux autour de vous</title>
+    <script type="module" crossorigin src="./assets/index-Dw9YBhGt.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CvG5qVC3.css">
+  </head>
+  <body>
+    <header>
+      <h1>Around-me</h1>
+      <p id="commune" class="commune">Position non disponible</p>
+    </header>
+
+    <section class="viseur">
+      <div class="viseur-row">
+        <button id="btn-orientation" type="button">Activer la boussole</button>
+        <span id="heading" class="heading">--°</span>
+      </div>
+      <div class="viseur-row">
+        <button id="btn-locate" type="button">Me localiser</button>
+        <span id="status" class="status"></span>
+      </div>
+      <p class="hint">Dirigez l'iPhone : les lieux dans la direction pointée apparaissent ci-dessous.</p>
+    </section>
+
+    <div id="map"></div>
+
+    <section class="places">
+      <h2>Dans votre viseur</h2>
+      <ul id="places-list"></ul>
+    </section>
+
+  </body>
+</html>

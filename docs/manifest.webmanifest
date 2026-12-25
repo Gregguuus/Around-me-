@@ -1,0 +1,16 @@
+{
+  "name": "Around-me",
+  "short_name": "Around-me",
+  "description": "Identifiez les lieux autour de vous en pointant votre iPhone",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
