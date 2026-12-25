@@ -6,29 +6,59 @@ import {
   bearingBetween,
   distanceBetween,
   formatDistance,
+  fovPosition,
   isInFieldOfView,
 } from './geo';
 import { fetchPlaces, type Place } from './pois';
 import { fetchCurrentCommune } from './commune';
 import { currentHeading, requestOrientationPermission } from './orientation';
+import { startCamera, stopCamera } from './camera';
+import { fetchElevations, gridPoints } from './terrain';
+import { createTerrainScene, type TerrainScene } from './scene3d';
 
 const FOV_DEG = 60;
 const RADIUS_M = 20000;
 const MAX_LIST_ITEMS = 20;
+const MAX_OVERLAY_LABELS = 8;
+const TERRAIN_SPAN_KM = 14;
+const TERRAIN_GRID_N = 16;
 
 const state = {
   lat: null as number | null,
   lon: null as number | null,
   heading: null as number | null,
   places: [] as Place[],
+  stream: null as MediaStream | null,
+  terrainScene: null as TerrainScene | null,
 };
 
-const communeEl = document.querySelector<HTMLParagraphElement>('#commune')!;
-const headingEl = document.querySelector<HTMLSpanElement>('#heading')!;
-const statusEl = document.querySelector<HTMLSpanElement>('#status')!;
-const listEl = document.querySelector<HTMLUListElement>('#places-list')!;
-const btnOrientation = document.querySelector<HTMLButtonElement>('#btn-orientation')!;
-const btnLocate = document.querySelector<HTMLButtonElement>('#btn-locate')!;
+function el<T extends HTMLElement>(selector: string): T {
+  return document.querySelector<T>(selector)!;
+}
+
+const communeEl = el<HTMLParagraphElement>('#commune');
+const headingEl = el<HTMLSpanElement>('#heading');
+const statusEl = el<HTMLSpanElement>('#status');
+const listEl = el<HTMLUListElement>('#places-list');
+const btnOrientation = el<HTMLButtonElement>('#btn-orientation');
+const btnLocate = el<HTMLButtonElement>('#btn-locate');
+const btnCamera = el<HTMLButtonElement>('#btn-camera');
+const btn3d = el<HTMLButtonElement>('#btn-3d');
+const cameraVideo = el<HTMLVideoElement>('#camera');
+const overlayEl = el<HTMLDivElement>('#fov-overlay');
+const container3d = el<HTMLDivElement>('#container-3d');
+
+const views = {
+  viseur: el<HTMLElement>('#view-viseur'),
+  carte: el<HTMLElement>('#view-carte'),
+  '3d': el<HTMLElement>('#view-3d'),
+};
+const tabs = {
+  viseur: el<HTMLButtonElement>('#tab-viseur'),
+  carte: el<HTMLButtonElement>('#tab-carte'),
+  '3d': el<HTMLButtonElement>('#tab-3d'),
+};
+type ViewName = keyof typeof views;
 
 const map = L.map('map').setView([46.6, 2.4], 6);
 const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -41,8 +71,8 @@ const satellite = L.tileLayer(
 );
 
 const baseLayers: Record<string, L.TileLayer> = {
-  'OpenStreetMap': osm,
-  'Satellite': satellite,
+  OpenStreetMap: osm,
+  Satellite: satellite,
 };
 
 const ignKey = import.meta.env.VITE_IGN_API_KEY as string | undefined;
@@ -73,16 +103,18 @@ interface RankedPlace {
 
 function rankPlaces(): RankedPlace[] {
   if (state.lat === null || state.lon === null) return [];
+  const lat = state.lat;
+  const lon = state.lon;
   return state.places
-    .map((place) => ({
-      place,
-      bearing: bearingBetween(state.lat!, state.lon!, place.lat, place.lon),
-      distance: distanceBetween(state.lat!, state.lon!, place.lat, place.lon),
-      relative: state.heading === null ? 0 : angleDiff(
-        bearingBetween(state.lat!, state.lon!, place.lat, place.lon),
-        state.heading,
-      ),
-    }))
+    .map((place) => {
+      const bearing = bearingBetween(lat, lon, place.lat, place.lon);
+      return {
+        place,
+        bearing,
+        distance: distanceBetween(lat, lon, place.lat, place.lon),
+        relative: state.heading === null ? 0 : angleDiff(bearing, state.heading),
+      };
+    })
     .filter((item) =>
       state.heading === null || isInFieldOfView(item.bearing, state.heading, FOV_DEG),
     )
@@ -92,7 +124,21 @@ function rankPlaces(): RankedPlace[] {
     });
 }
 
+function updateOverlay(): void {
+  overlayEl.innerHTML = '';
+  if (state.heading === null || state.stream === null) return;
+  for (const item of rankPlaces().slice(0, MAX_OVERLAY_LABELS)) {
+    const pos = fovPosition(item.bearing, state.heading, FOV_DEG);
+    if (pos === null) continue;
+    const label = document.createElement('span');
+    label.style.left = `${50 + pos * 50}%`;
+    label.textContent = item.place.name;
+    overlayEl.appendChild(label);
+  }
+}
+
 function refreshList(): void {
+  updateOverlay();
   const ranked = rankPlaces();
   listEl.innerHTML = '';
   if (state.lat === null) {
@@ -144,6 +190,87 @@ async function onPosition(lat: number, lon: number): Promise<void> {
   refreshList();
 }
 
+async function toggleCamera(force?: boolean): Promise<void> {
+  const shouldStart = force ?? state.stream === null;
+  if (shouldStart && state.stream === null) {
+    try {
+      state.stream = await startCamera(cameraVideo);
+      btnCamera.textContent = 'Fermer la caméra';
+      statusEl.textContent = 'Caméra active';
+      refreshList();
+    } catch {
+      statusEl.textContent = 'Caméra impossible à ouvrir (permission ou navigateur)';
+    }
+  } else if (!shouldStart && state.stream !== null) {
+    stopCamera(state.stream);
+    state.stream = null;
+    cameraVideo.srcObject = null;
+    btnCamera.textContent = 'Ouvrir la caméra';
+    updateOverlay();
+  }
+}
+
+async function loadTerrain3d(): Promise<void> {
+  if (state.lat === null || state.lon === null) {
+    statusEl.textContent = 'Localisez-vous d\'abord pour la vue 3D';
+    return;
+  }
+  if (state.terrainScene) {
+    state.terrainScene.refresh();
+    return;
+  }
+  statusEl.textContent = 'Chargement du relief 3D…';
+  try {
+    const origin = { lat: state.lat, lon: state.lon };
+    const grid = gridPoints(origin.lat, origin.lon, TERRAIN_SPAN_KM, TERRAIN_GRID_N);
+    const placePoints = state.places.map((p) => ({ lat: p.lat, lon: p.lon }));
+    const elevations = await fetchElevations([...grid, origin, ...placePoints]);
+    const gridElevations = elevations.slice(0, grid.length);
+    const userElevation = elevations[grid.length]?.elevation ?? 0;
+    const placeElevations = elevations.slice(grid.length + 1);
+    const places3d = state.places.map((place, i) => ({
+      ...place,
+      elevation: placeElevations[i]?.elevation ?? userElevation,
+    }));
+    state.terrainScene = createTerrainScene(
+      container3d,
+      origin,
+      gridElevations,
+      TERRAIN_GRID_N,
+      places3d,
+      userElevation,
+    );
+    state.terrainScene.updateHeading(state.heading ?? 0);
+    statusEl.textContent = 'Vue 3D chargée';
+  } catch {
+    statusEl.textContent = 'Impossible de charger le relief 3D';
+  }
+}
+
+function showView(name: ViewName): void {
+  for (const key of Object.keys(views) as ViewName[]) {
+    views[key].classList.toggle('hidden', key !== name);
+    tabs[key].classList.toggle('active', key === name);
+  }
+  if (name === 'carte') map.invalidateSize();
+  if (name === '3d') state.terrainScene?.refresh();
+  if (name !== 'viseur' && state.stream !== null) void toggleCamera(false);
+}
+
+tabs.viseur.addEventListener('click', () => showView('viseur'));
+tabs.carte.addEventListener('click', () => showView('carte'));
+tabs['3d'].addEventListener('click', () => {
+  showView('3d');
+  void loadTerrain3d();
+});
+
+btnCamera.addEventListener('click', () => void toggleCamera());
+btn3d.addEventListener('click', () => {
+  state.terrainScene?.dispose();
+  state.terrainScene = null;
+  void loadTerrain3d();
+});
+
 btnLocate.addEventListener('click', () => {
   if (!navigator.geolocation) {
     statusEl.textContent = 'Géolocalisation non supportée';
@@ -152,7 +279,9 @@ btnLocate.addEventListener('click', () => {
   statusEl.textContent = 'Localisation…';
   navigator.geolocation.getCurrentPosition(
     (position) => void onPosition(position.coords.latitude, position.coords.longitude),
-    () => { statusEl.textContent = 'Localisation refusée ou indisponible'; },
+    () => {
+      statusEl.textContent = 'Localisation refusée ou indisponible';
+    },
     { enableHighAccuracy: true, timeout: 15000 },
   );
   navigator.geolocation.watchPosition((position) =>
@@ -162,11 +291,7 @@ btnLocate.addEventListener('click', () => {
 
 btnOrientation.addEventListener('click', () => {
   void requestOrientationPermission().then((granted) => {
-    if (!granted) {
-      statusEl.textContent = 'Permission boussole refusée';
-      return;
-    }
-    statusEl.textContent = 'Boussole active';
+    statusEl.textContent = granted ? 'Boussole active' : 'Permission boussole refusée';
   });
 });
 
@@ -176,8 +301,10 @@ window.addEventListener('deviceorientation', (event) => {
   state.heading = heading;
   headingEl.textContent = `${Math.round(heading)}°`;
   refreshList();
+  state.terrainScene?.updateHeading(heading);
 });
 
+showView('viseur');
 refreshList();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

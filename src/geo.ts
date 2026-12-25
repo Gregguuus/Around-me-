@@ -42,6 +42,12 @@ export function isInFieldOfView(targetBearing: number, heading: number, fovDeg: 
   return Math.abs(angleDiff(targetBearing, heading)) <= fovDeg / 2;
 }
 
+export function fovPosition(targetBearing: number, heading: number, fovDeg: number): number | null {
+  const relative = angleDiff(targetBearing, heading);
+  if (Math.abs(relative) > fovDeg / 2) return null;
+  return relative / (fovDeg / 2);
+}
+
 export function formatDistance(meters: number): string {
   if (meters < 1000) {
     return `${Math.round(meters)} m`;

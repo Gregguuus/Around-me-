@@ -7,7 +7,9 @@ Dans l'esprit de PeakFinder / PeakVisor, mais élargi à **tout** ce qui vous en
 ## Fonctionnalités
 
 - Géolocalisation et orientation (boussole) de l'iPhone
-- **Viseur** : identifie les lieux dans la direction pointée (azimut + champ de vision)
+- **Caméra** : ouvre la caméra arrière et affiche le nom des lieux dans la direction pointée
+- **Viseur** : identifie les lieux dans la direction pointée (azimut + champ de vision), avec nom, type et distance
+- **Vue 3D du relief** : paysage en 3D avec les sommets et monuments nommés (altitudes Open-Meteo, rendu three.js)
 - Cartes OpenStreetMap et satellite Esri ; fonds IGN Géoportail branchables via votre propre clé API gratuite
 - Installable sur l'écran d'accueil (iPhone / Safari), **sans compte développeur**
 

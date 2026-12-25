@@ -4,9 +4,11 @@ import {
   bearingBetween,
   distanceBetween,
   formatDistance,
+  fovPosition,
   isInFieldOfView,
   normalizeDeg,
 } from '../src/geo';
+import { chunk } from '../src/terrain';
 
 describe('normalizeDeg', () => {
   it('normalise les angles négatifs', () => {
@@ -74,6 +76,28 @@ describe('isInFieldOfView', () => {
   it('respecte la frontière exacte du champ', () => {
     expect(isInFieldOfView(40, 10, 60)).toBe(true);
     expect(isInFieldOfView(40.1, 10, 60)).toBe(false);
+  });
+});
+
+describe('fovPosition', () => {
+  it('centre la direction visée', () => {
+    expect(fovPosition(10, 10, 60)).toBe(0);
+  });
+
+  it('positionne les cibles à gauche et à droite', () => {
+    expect(fovPosition(350, 10, 60)).toBeCloseTo(-2 / 3, 5);
+    expect(fovPosition(40, 10, 60)).toBe(1);
+  });
+
+  it('retourne null hors du champ de vision', () => {
+    expect(fovPosition(120, 10, 60)).toBeNull();
+  });
+});
+
+describe('chunk', () => {
+  it('découpe en paquets de taille maximale', () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunk([], 100)).toEqual([]);
   });
 });
 
