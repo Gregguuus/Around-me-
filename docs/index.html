@@ -10,8 +10,8 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <title>Around-me — les lieux autour de vous</title>
-    <script type="module" crossorigin src="./assets/index-Dw9YBhGt.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CvG5qVC3.css">
+    <script type="module" crossorigin src="./assets/index-DO31zXg2.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-TpU7Mzec.css">
   </head>
   <body>
     <header>
@@ -28,10 +28,28 @@
         <button id="btn-locate" type="button">Me localiser</button>
         <span id="status" class="status"></span>
       </div>
-      <p class="hint">Dirigez l'iPhone : les lieux dans la direction pointée apparaissent ci-dessous.</p>
     </section>
 
-    <div id="map"></div>
+    <nav class="tabs">
+      <button id="tab-viseur" class="tab active" type="button">Viseur</button>
+      <button id="tab-carte" class="tab" type="button">Carte</button>
+      <button id="tab-3d" class="tab" type="button">3D</button>
+    </nav>
+
+    <section id="view-viseur" class="view">
+      <video id="camera" playsinline muted></video>
+      <div id="fov-overlay"></div>
+      <button id="btn-camera" type="button">Ouvrir la caméra</button>
+    </section>
+
+    <section id="view-carte" class="view hidden">
+      <div id="map"></div>
+    </section>
+
+    <section id="view-3d" class="view hidden">
+      <div id="container-3d"></div>
+      <button id="btn-3d" type="button">Recharger le relief 3D</button>
+    </section>
 
     <section class="places">
       <h2>Dans votre viseur</h2>
